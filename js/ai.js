@@ -1,23 +1,41 @@
 /**
- * Cat Aowu Arcade — Multi-Personality AI Cat Brains
- * Scales smoothly with player's win streak.
+ * Cat Aowu Arcade — Dynamic Difficulty Adjustment (DDA) AI Cat Brain
+ *
+ * Uses a continuous difficulty rating [0.0 .. 10.0]:
+ * - 0.0 ~ 2.0 : Chill playful cat (slow reaction, rare parry, frequent openings)
+ * - 2.5 ~ 5.0 : Orange brawler (starts charging big Aowu & blocking)
+ * - 5.0 ~ 7.5 : Tricky Calico (mixes interrupts and parries)
+ * - 7.5 ~ 10.0: Boss Maine Coon (intense arcade mind-games, still beatable)
  */
 
-const PROFILES = [
-  // Stage 0: Playful Tabby (friendly warm-up, still punishes mindless mashing)
-  { skinIndex: 1, reaction: 0.36, parryChance: 0.22, blockChance: 0.58, chargePref: 0.50, thinkMin: 0.52, thinkMax: 1.05 },
-  // Stage 1: Orange Cat (loves charging big Aowu!)
-  { skinIndex: 2, reaction: 0.30, parryChance: 0.32, blockChance: 0.65, chargePref: 0.85, thinkMin: 0.45, thinkMax: 0.90 },
-  // Stage 2: Tricky Calico (fast interrupts & strong defense)
-  { skinIndex: 3, reaction: 0.24, parryChance: 0.45, blockChance: 0.78, chargePref: 0.58, thinkMin: 0.38, thinkMax: 0.75 },
-  // Stage 3+: Boss Maine Coon (fierce arcade challenge)
-  { skinIndex: 4, reaction: 0.18, parryChance: 0.58, blockChance: 0.86, chargePref: 0.78, thinkMin: 0.30, thinkMax: 0.65 },
-];
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
 
 export class CatAI {
-  constructor(streak = 0) {
-    this.profile = PROFILES[Math.min(streak, PROFILES.length - 1)];
-    this.thinkTimer = 0.7;
+  constructor(difficulty = 1.5) {
+    this.difficulty = Math.max(0, Math.min(10, difficulty));
+    const d = this.difficulty / 10; // normalized 0.0 -> 1.0
+
+    // Skin progresses visually with AI strength
+    const skinIndex =
+      this.difficulty < 2.5 ? 1 :
+      this.difficulty < 5.0 ? 2 :
+      this.difficulty < 7.5 ? 3 : 4;
+
+    this.profile = {
+      skinIndex,
+      reaction: lerp(0.48, 0.19, d),
+      parryChance: lerp(0.02, 0.44, d),
+      blockChance: lerp(0.22, 0.76, d),
+      spamBoost: lerp(0.05, 0.34, d),
+      interruptChance: lerp(0.15, 0.62, d),
+      chargePref: lerp(0.38, 0.80, d),
+      thinkMin: lerp(1.05, 0.34, d),
+      thinkMax: lerp(1.85, 0.68, d),
+    };
+
+    this.thinkTimer = lerp(1.1, 0.45, d);
     this.targetChargeDur = 0;
     this.defendHoldTimer = 0;
     this.reactDelay = 0;
@@ -41,17 +59,22 @@ export class CatAI {
       const dist = me.x - incoming.x;
       const timeToHit = dist / Math.max(100, incoming.speed);
 
-      // If currently charging and wave is about to hit, decide whether to fire early or defend
-      if (me.state === 'charge' && timeToHit < 0.28) {
-        actions.releaseAttack();
+      // If currently charging and wave is about to hit, decide whether to release early
+      if (me.state === 'charge' && timeToHit < 0.26) {
+        if (Math.random() < 0.5 + (this.difficulty / 20)) {
+          actions.releaseAttack();
+        }
         return;
       }
 
-      // Schedule a defensive reaction (anti-spam: drastically boost parry if player is mashing Lv1!)
+      // Schedule a defensive reaction scaled smoothly by DDA difficulty
       if (me.state === 'idle' && !this.pendingDefend && timeToHit < 0.62) {
-        const spamBoost = enemy.spamCount >= 2 ? 0.42 : enemy.spamCount === 1 ? 0.14 : 0;
-        const wantParry = Math.random() < Math.min(0.88, this.profile.parryChance + spamBoost);
-        const wantBlock = Math.random() < Math.min(0.95, this.profile.blockChance + spamBoost);
+        const spamExtra =
+          enemy.spamCount >= 2 ? this.profile.spamBoost :
+          enemy.spamCount === 1 ? this.profile.spamBoost * 0.35 : 0;
+        const wantParry = Math.random() < Math.min(0.75, this.profile.parryChance + spamExtra);
+        const wantBlock = Math.random() < Math.min(0.88, this.profile.blockChance + spamExtra);
+
         if (wantParry) {
           this.pendingDefend = true;
           this.reactDelay = Math.max(0.01, timeToHit - 0.12);
@@ -59,7 +82,7 @@ export class CatAI {
         } else if (wantBlock) {
           this.pendingDefend = true;
           this.reactDelay = Math.max(0.02, timeToHit - this.profile.reaction);
-          this.defendHoldTimer = 0.36;
+          this.defendHoldTimer = 0.38;
         }
       }
     }
@@ -97,18 +120,18 @@ export class CatAI {
     // Idle decision making
     this.thinkTimer -= dt;
     if (this.thinkTimer <= 0 && me.state === 'idle') {
-      // If enemy is charging, sometimes fire a quick interrupt meow!
-      if (enemy.state === 'charge' && Math.random() < 0.58) {
+      // If enemy is charging, sometimes fire a quick interrupt meow (gentle at low DDA)
+      if (enemy.state === 'charge' && Math.random() < this.profile.interruptChance) {
         this.targetChargeDur = 0.08;
         actions.startAttack();
         return;
       }
 
-      // Choose charge duration based on personality
+      // Choose charge duration based on difficulty & personality
       const roll = Math.random();
-      if (roll < 0.35) {
+      if (roll < 0.38) {
         this.targetChargeDur = 0.1 + Math.random() * 0.18; // Level 1 quick
-      } else if (roll < 0.35 + (1 - this.profile.chargePref) * 0.5) {
+      } else if (roll < 0.38 + (1 - this.profile.chargePref) * 0.5) {
         this.targetChargeDur = 0.55 + Math.random() * 0.35; // Level 2 medium
       } else {
         this.targetChargeDur = 1.2 + Math.random() * 0.25; // Level 3 MAX AOWU

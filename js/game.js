@@ -81,6 +81,9 @@ class CatAowuGame {
     this.mode = 'menu'; // menu | solo | pvp
     this.phase = 'menu'; // menu | lobby | playing | result
     this.streak = Number(localStorage.getItem('cat_aowu_streak') || '0');
+    this.lossStreak = 0;
+    const savedDiff = localStorage.getItem('cat_aowu_ai_diff');
+    this.aiDifficulty = savedDiff !== null ? Math.max(0, Math.min(10, Number(savedDiff))) : 1.5;
     this.streakNum.textContent = String(this.streak);
 
     this.state = {
@@ -286,7 +289,7 @@ class CatAowuGame {
     this.overlayHome.classList.add('hidden');
     this.overlayRoom.classList.add('hidden');
     this.overlayResult.classList.add('hidden');
-    this.ai = new CatAI(this.streak);
+    this.ai = new CatAI(this.aiDifficulty);
     this._resetArena(0, this.ai.skinIndex);
   }
 
@@ -818,12 +821,22 @@ class CatAowuGame {
       setTimeout(() => sound.playWin(), 280);
       if (this.mode === 'solo') {
         this.streak += 1;
+        this.lossStreak = 0;
+        // Asymmetric DDA: steady climb on wins (+0.9, or +1.2 on win streak)
+        const stepUp = this.streak >= 2 ? 1.2 : 0.9;
+        this.aiDifficulty = Math.min(10, +(this.aiDifficulty + stepUp).toFixed(2));
         localStorage.setItem('cat_aowu_streak', String(this.streak));
+        localStorage.setItem('cat_aowu_ai_diff', String(this.aiDifficulty));
         this.streakNum.textContent = String(this.streak);
       }
     } else if (this.mode === 'solo') {
       this.streak = 0;
+      this.lossStreak += 1;
+      // Asymmetric DDA: faster relief on losses (-1.4, or -2.2 on losing streak)
+      const stepDown = this.lossStreak >= 2 ? 2.2 : 1.4;
+      this.aiDifficulty = Math.max(0, +(this.aiDifficulty - stepDown).toFixed(2));
       localStorage.setItem('cat_aowu_streak', '0');
+      localStorage.setItem('cat_aowu_ai_diff', String(this.aiDifficulty));
       this.streakNum.textContent = '0';
     }
 
