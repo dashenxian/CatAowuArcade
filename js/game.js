@@ -5,10 +5,10 @@
  * - Solo vs AI (multi-stage cat opponents) + 2P 4-digit Room P2P PvP
  */
 
-import { sound } from './audio.js';
-import { GameRenderer, CAT_SKINS } from './renderer.js';
-import { CatAI } from './ai.js';
-import { RoomNetwork } from './network.js';
+import { sound } from './audio.js?v=8';
+import { GameRenderer, CAT_SKINS } from './renderer.js?v=8';
+import { CatAI } from './ai.js?v=8';
+import { RoomNetwork } from './network.js?v=8';
 
 const MAX_HP = 100;
 const MAX_SHIELD = 100;
