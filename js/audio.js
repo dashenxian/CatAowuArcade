@@ -135,12 +135,16 @@ class SoundEngine {
 
   updateChargeLoop(ratio) {
     if (!this.chargeOsc || !this.ctx || this.muted) return;
-    const now = this.ctx.currentTime;
-    const r = Math.max(0, Math.min(1, ratio));
-    this.chargeOsc.osc.frequency.setTargetAtTime(115 + r * 240, now, 0.04);
-    this.chargeOsc.filter.frequency.setTargetAtTime(420 + r * 950, now, 0.04);
-    this.chargeOsc.lfo.frequency.setTargetAtTime(24 + r * 18, now, 0.05);
-    this.chargeGain.gain.setTargetAtTime(0.09 + r * 0.12, now, 0.04);
+    try {
+      const now = this.ctx.currentTime;
+      const r = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+      this.chargeOsc.osc.frequency.setTargetAtTime(115 + r * 240, now, 0.04);
+      this.chargeOsc.filter.frequency.setTargetAtTime(420 + r * 950, now, 0.04);
+      this.chargeOsc.lfo.frequency.setTargetAtTime(24 + r * 18, now, 0.05);
+      this.chargeGain.gain.setTargetAtTime(0.09 + r * 0.12, now, 0.04);
+    } catch {
+      // ignore audio scheduling errors on quirky audio devices
+    }
   }
 
   stopChargeLoop() {

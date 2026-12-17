@@ -206,23 +206,25 @@ class CatAowuGame {
     // Arcade Buttons (Pointer Events for instant mobile touch + desktop mouse)
     const bindHoldBtn = (el, onDown, onUp) => {
       let activeId = null;
-      el.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        sound.ensureContext();
-        if (activeId !== null) return;
-        activeId = e.pointerId;
-        el.setPointerCapture(e.pointerId);
-        el.classList.add('pressed');
-        onDown();
-      });
       const finish = (e) => {
-        if (activeId === null || e.pointerId !== activeId) return;
+        if (activeId === null) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
         activeId = null;
         el.classList.remove('pressed');
         onUp();
       };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.ensureContext();
+        if (activeId !== null) finish();
+        activeId = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        el.classList.add('pressed');
+        onDown();
+      });
       el.addEventListener('pointerup', finish);
       el.addEventListener('pointercancel', finish);
+      el.addEventListener('lostpointercapture', finish);
     };
 
     bindHoldBtn(
@@ -539,14 +541,17 @@ class CatAowuGame {
 
   // --- Main Loop ---
   _loop(now) {
-    const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
+    requestAnimationFrame((t) => this._loop(t));
+    const rawDt = Math.max(0, Math.min(0.05, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
 
-    this._update(rawDt);
-    this.renderer.render(this.state);
-    this._syncButtonUI();
-
-    requestAnimationFrame((t) => this._loop(t));
+    try {
+      this._update(rawDt);
+      this.renderer.render(this.state);
+      this._syncButtonUI();
+    } catch (err) {
+      console.error('[CatAowuGame loop error]', err);
+    }
   }
 
   _update(dt) {
