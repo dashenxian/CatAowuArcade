@@ -237,6 +237,7 @@ class CatAowuGame {
     );
 
     // Desktop keyboard support (Q / Shift / K / ← = Nage Defend, E / Space / J / → = Aowu Attack)
+    // Uses native e.repeat instead of a sticky boolean lock so Windows IME / CapsLock can NEVER jam keys!
     const isAttackKey = (e) =>
       e.code === 'KeyE' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'ArrowRight' ||
       e.key === 'e' || e.key === 'E' || e.key === 'j' || e.key === 'J' || e.keyCode === 69;
@@ -244,51 +245,49 @@ class CatAowuGame {
       e.code === 'KeyQ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK' || e.code === 'ArrowLeft' ||
       e.key === 'q' || e.key === 'Q' || e.key === 'k' || e.key === 'K' || e.keyCode === 81;
 
-    let attackKeyHeld = false;
-    let defendKeyHeld = false;
+    const releaseAllKeys = () => {
+      this.btnAttack.classList.remove('pressed');
+      this.btnDefend.classList.remove('pressed');
+      if (this.state.p1.state === 'charge') this._localReleaseAttack();
+      if (this.state.p1.state === 'defend') this._localStopDefend();
+    };
 
     document.addEventListener('keydown', (e) => {
       if (document.activeElement === this.inputRoomCode) return;
+      if (e.code === 'CapsLock') {
+        releaseAllKeys();
+        return;
+      }
       if (isAttackKey(e)) {
         e.preventDefault();
-        if (attackKeyHeld || e.repeat) return;
-        attackKeyHeld = true;
+        if (e.repeat) return;
         sound.ensureContext();
+        this.btnDefend.classList.remove('pressed');
         this.btnAttack.classList.add('pressed');
         this._localStartAttack();
       } else if (isDefendKey(e)) {
         e.preventDefault();
-        if (defendKeyHeld || e.repeat) return;
-        defendKeyHeld = true;
+        if (e.repeat) return;
         sound.ensureContext();
+        this.btnAttack.classList.remove('pressed');
         this.btnDefend.classList.add('pressed');
         this._localStartDefend();
       }
     }, true);
 
     document.addEventListener('keyup', (e) => {
-      if (isAttackKey(e) && attackKeyHeld) {
-        attackKeyHeld = false;
+      if (isAttackKey(e)) {
         this.btnAttack.classList.remove('pressed');
-        this._localReleaseAttack();
-      } else if (isDefendKey(e) && defendKeyHeld) {
-        defendKeyHeld = false;
+        if (this.state.p1.state === 'charge') this._localReleaseAttack();
+      } else if (isDefendKey(e)) {
         this.btnDefend.classList.remove('pressed');
-        this._localStopDefend();
+        if (this.state.p1.state === 'defend') this._localStopDefend();
       }
     }, true);
 
-    window.addEventListener('blur', () => {
-      if (attackKeyHeld) {
-        attackKeyHeld = false;
-        this.btnAttack.classList.remove('pressed');
-        this._localReleaseAttack();
-      }
-      if (defendKeyHeld) {
-        defendKeyHeld = false;
-        this.btnDefend.classList.remove('pressed');
-        this._localStopDefend();
-      }
+    window.addEventListener('blur', releaseAllKeys);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseAllKeys();
     });
   }
 
@@ -454,7 +453,13 @@ class CatAowuGame {
 
   // --- Fighter State Actions ---
   _fighterStartAttack(f, isLocal) {
-    if (f.state !== 'idle' || f.attackCooldown > 0) return false;
+    if (f.attackCooldown > 0) return false;
+    // Allow seamless defend -> attack transition when switching Q -> E quickly
+    if (f.state === 'defend') {
+      f.state = 'idle';
+      f.parryTimer = 0;
+    }
+    if (f.state !== 'idle') return false;
     f.state = 'charge';
     f.chargeTime = 0;
     f.chargeLevel = 1;
@@ -659,11 +664,19 @@ class CatAowuGame {
       f.shield = Math.min(MAX_SHIELD, f.shield + dt * 20);
     }
 
-    // Charging progression
+    // Charging progression (auto-unleash at 3.5s so a dropped keyup can never freeze the cat!)
     if (f.state === 'charge') {
-      f.chargeTime = Math.min(1.6, f.chargeTime + dt);
+      f.chargeTime += dt;
       f.chargeLevel = f.chargeTime >= 1.15 ? 3 : f.chargeTime >= 0.45 ? 2 : 1;
-      if (isLocal) sound.updateChargeLoop(f.chargeTime / 1.25);
+      if (isLocal) sound.updateChargeLoop(Math.min(1, f.chargeTime / 1.25));
+      if (f.chargeTime >= 3.5) {
+        if (isLocal) {
+          this.btnAttack.classList.remove('pressed');
+          this._localReleaseAttack();
+        } else {
+          this._fighterReleaseAttack(f, dir, 3, false);
+        }
+      }
     }
 
     // Roar / Hit recovery timers
