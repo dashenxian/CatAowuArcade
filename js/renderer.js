@@ -48,6 +48,12 @@ export class GameRenderer {
     this._drawCat(ctx, state.p1, 1, t, boil);
     this._drawCat(ctx, state.p2, -1, t, boil);
 
+    // Head-to-head standoff tension sparks when cats creep nose-to-nose!
+    const gap = Math.abs(state.p2.x - state.p1.x);
+    if (gap < 215 && state.p1.state !== 'ko' && state.p2.state !== 'ko') {
+      this._drawStandoffSparks(ctx, (state.p1.x + state.p2.x) / 2, 326, t, boil, gap < 180);
+    }
+
     // Draw sonic wave projectiles
     for (const wave of state.waves) {
       this._drawSonicWave(ctx, wave, t, boil);
@@ -453,13 +459,16 @@ export class GameRenderer {
     ctx.arc(-84 + tailWag, -190, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Back legs
+    // 2. Back legs (with stalking / backpedaling paw animation!)
+    const isMoving = f.state === 'charge' || f.state === 'defend';
+    const backStepX = isMoving ? Math.sin(f.walkPhase) * 11 : 0;
+    const backLiftY = isMoving ? Math.max(0, -Math.cos(f.walkPhase)) * 7 : 0;
     ctx.fillStyle = skin.coat;
     ctx.beginPath();
     ctx.moveTo(-58, -62);
-    ctx.quadraticCurveTo(-72, -30, -64, -4);
-    ctx.lineTo(-42, -4);
-    ctx.quadraticCurveTo(-40, -28, -32, -52);
+    ctx.quadraticCurveTo(-72 + backStepX * 0.5, -30, -64 + backStepX, -4 - backLiftY);
+    ctx.lineTo(-42 + backStepX, -4 - backLiftY);
+    ctx.quadraticCurveTo(-40 + backStepX * 0.4, -28, -32, -52);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -519,20 +528,22 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
     } else {
-      // Grounded front legs
+      // Grounded front legs (alternating stalking step while charging!)
+      const frontStepX = f.state === 'charge' ? Math.sin(f.walkPhase + Math.PI) * 12 : 0;
+      const frontLiftY = f.state === 'charge' ? Math.max(0, -Math.cos(f.walkPhase + Math.PI)) * 8 : 0;
       ctx.beginPath();
       ctx.moveTo(26, -56);
-      ctx.lineTo(30, -4);
-      ctx.lineTo(54, -4);
-      ctx.quadraticCurveTo(56, -24, 48, -54);
+      ctx.lineTo(30 + frontStepX, -4 - frontLiftY);
+      ctx.lineTo(54 + frontStepX, -4 - frontLiftY);
+      ctx.quadraticCurveTo(56 + frontStepX * 0.4, -24, 48, -54);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
 
-    // 5. Expressive Head
-    const headX = f.state === 'roar' ? 68 : f.state === 'defend' ? 40 : 54;
-    const headY = f.state === 'defend' ? -98 : -118 - arch * 0.25;
+    // 5. Expressive Head (leans forward & lowers slightly when stalking nose-to-nose!)
+    const headX = f.state === 'roar' ? 70 : f.state === 'charge' ? 66 : f.state === 'defend' ? 40 : 54;
+    const headY = f.state === 'defend' ? -98 : f.state === 'charge' ? -108 - arch * 0.15 : -118 - arch * 0.25;
     this._drawCatHead(ctx, headX, headY, f, skin, t, boil);
 
     // 6. Anger vein symbol when charging/roaring
@@ -616,6 +627,10 @@ export class GameRenderer {
   _drawCatHead(ctx, hx, hy, f, skin, t, boil) {
     ctx.save();
     ctx.translate(hx, hy);
+    // Hilarious real-cat sideways head tilt while stalking closer!
+    if (f.headTilt) {
+      ctx.rotate(f.headTilt);
+    }
 
     ctx.fillStyle = skin.coat;
     ctx.strokeStyle = INK;
@@ -924,6 +939,26 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawStandoffSparks(ctx, x, y, t, boil, intense) {
+    ctx.save();
+    ctx.translate(x, y);
+    const rays = intense ? 7 : 4;
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2 + t * 5;
+      const r1 = 8 + Math.abs(jitter(i * 3, boil, 5));
+      const r2 = (intense ? 34 : 22) + Math.abs(jitter(i * 7, boil, 9));
+      ctx.strokeStyle = i % 2 === 0 ? '#e84530' : '#ffc933';
+      ctx.lineWidth = intense ? 3.2 : 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a + 0.14) * ((r1 + r2) * 0.52), Math.sin(a + 0.14) * ((r1 + r2) * 0.52));
+      ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

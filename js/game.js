@@ -14,11 +14,18 @@ const MAX_HP = 100;
 const MAX_SHIELD = 100;
 const PARRY_WINDOW = 0.22; // seconds after pressing Nage for golden perfect parry
 const ARC_LEN = 245;       // SVG stroke-dasharray length for button arc gauges
+const P1_HOME_X = 210;
+const P2_HOME_X = 750;
+const MIN_GAP = 165;       // Nose-to-nose head-to-head standoff gap!
+const STALK_SPEED = 118;   // Creeping forward while charging Aowu
+const RETREAT_SPEED = 96;  // Backing away while holding Nage defense
 
 function createFighter(x, skinIndex) {
   return {
     x,
     knockbackX: 0,
+    walkPhase: 0,
+    headTilt: 0,
     skin: CAT_SKINS[skinIndex % CAT_SKINS.length],
     hp: MAX_HP,
     hpTrail: MAX_HP,
@@ -83,8 +90,8 @@ class CatAowuGame {
       flashAlpha: 0,
       flashColor: '#ffc933',
       boltPulse: 0,
-      p1: createFighter(230, 0),
-      p2: createFighter(730, 1),
+      p1: createFighter(P1_HOME_X, 0),
+      p2: createFighter(P2_HOME_X, 1),
       waves: [],
       particles: [],
     };
@@ -298,8 +305,8 @@ class CatAowuGame {
 
   _resetArena(p1Skin, p2Skin) {
     sound.stopChargeLoop();
-    this.state.p1 = createFighter(230, p1Skin);
-    this.state.p2 = createFighter(730, p2Skin);
+    this.state.p1 = createFighter(P1_HOME_X, p1Skin);
+    this.state.p2 = createFighter(P2_HOME_X, p2Skin);
     this.state.waves = [];
     this.state.particles = [];
     this.state.shake = 0;
@@ -346,6 +353,10 @@ class CatAowuGame {
     if (this.phase !== 'playing') return;
 
     // Opponent actions apply directly to p2 (right cat)
+    if (typeof msg.x === 'number') {
+      // Smoothly reconcile mirrored opponent x position
+      this.state.p2.x = Math.max(this.state.p1.x + MIN_GAP, Math.min(P2_HOME_X, msg.x));
+    }
     if (msg.type === 'startAttack') {
       this._fighterStartAttack(this.state.p2, false);
     } else if (msg.type === 'releaseAttack') {
@@ -393,21 +404,21 @@ class CatAowuGame {
     if (this.phase !== 'playing') return;
     const level = this._fighterReleaseAttack(this.state.p1, 1, null, true);
     if (level && this.mode === 'pvp') {
-      this.net.send({ type: 'releaseAttack', level });
+      this.net.send({ type: 'releaseAttack', level, x: Math.round(960 - this.state.p1.x) });
     }
   }
 
   _localStartDefend() {
     if (this.phase !== 'playing') return;
     if (this._fighterStartDefend(this.state.p1, true)) {
-      if (this.mode === 'pvp') this.net.send({ type: 'startDefend' });
+      if (this.mode === 'pvp') this.net.send({ type: 'startDefend', x: Math.round(960 - this.state.p1.x) });
     }
   }
 
   _localStopDefend() {
     if (this.phase !== 'playing') return;
     if (this._fighterStopDefend(this.state.p1)) {
-      if (this.mode === 'pvp') this.net.send({ type: 'stopDefend' });
+      if (this.mode === 'pvp') this.net.send({ type: 'stopDefend', x: Math.round(960 - this.state.p1.x) });
     }
   }
 
@@ -445,16 +456,22 @@ class CatAowuGame {
       f.spamDecayTimer = 0;
     }
 
+    // Point-blank head-to-head bonus (+20% damage when nose-to-nose!)
+    const gap = Math.abs(this.state.p2.x - this.state.p1.x);
+    const pointBlank = gap < 220;
+
     // Spawn sonic wave projectile (Lv1 = fast poke/interrupt; Lv2/Lv3 = real damage & shield pressure)
     const speed = level === 1 ? 620 : level === 2 ? 600 : 560;
-    const damage = level === 1 ? 5 : level === 2 ? 20 : 36;
+    const baseDmg = level === 1 ? 5 : level === 2 ? 20 : 36;
+    const damage = pointBlank ? Math.round(baseDmg * 1.2) : baseDmg;
     this.state.waves.push({
-      x: f.x + dir * 92,
+      x: f.x + dir * (pointBlank ? 62 : 84),
       y: 332,
       dir,
       level,
       speed,
       damage,
+      pointBlank,
       parried: false,
       radius: level === 1 ? 28 : level === 2 ? 44 : 62,
     });
@@ -523,14 +540,15 @@ class CatAowuGame {
 
     if (this.phase !== 'playing') {
       // Gentle idle animation on menu/result
-      this._updateFighter(this.state.p1, dt, false);
-      this._updateFighter(this.state.p2, dt, false);
+      this._updateFighter(this.state.p1, dt, false, 1);
+      this._updateFighter(this.state.p2, dt, false, -1);
       return;
     }
 
-    // Update both fighters
-    this._updateFighter(this.state.p1, dt, true);
-    this._updateFighter(this.state.p2, dt, false);
+    // Update both fighters & handle cat-fight stalking / retreating movement
+    this._updateFighter(this.state.p1, dt, true, 1);
+    this._updateFighter(this.state.p2, dt, false, -1);
+    this._enforceCatSpacing();
 
     // Update Solo AI
     if (this.mode === 'solo' && this.ai) {
@@ -546,7 +564,7 @@ class CatAowuGame {
     this._updateWaves(dt);
   }
 
-  _updateFighter(f, dt, isLocal) {
+  _updateFighter(f, dt, isLocal, dir = 1) {
     // Smooth red HP trail & knockback recovery
     if (f.hpTrail > f.hp) {
       f.hpTrail = Math.max(f.hp, f.hpTrail - dt * 38);
@@ -560,7 +578,34 @@ class CatAowuGame {
       if (f.spamDecayTimer <= 0) f.spamCount = 0;
     }
 
-    if (f.state === 'ko' || f.state === 'win') return;
+    if (f.state === 'ko' || f.state === 'win') {
+      f.headTilt *= Math.pow(0.02, dt);
+      return;
+    }
+
+    // Cat-fight stalking forward (Aowu charge) & cautious backpedaling (Nage defend)
+    let targetTilt = 0;
+    if (this.phase === 'playing') {
+      if (f.state === 'charge') {
+        const prevX = f.x;
+        f.x += dir * STALK_SPEED * dt;
+        if (Math.abs(f.x - prevX) > 0.01) {
+          f.walkPhase += dt * 9.5;
+        }
+        // Classic sideways head-tilt while creeping closer!
+        targetTilt = 0.32 + Math.min(0.16, f.chargeTime * 0.14) + Math.sin(this.state.time * 7.5 + dir) * 0.05;
+      } else if (f.state === 'roar') {
+        targetTilt = 0.24;
+      } else if (f.state === 'defend') {
+        const atHome = dir === 1 ? f.x <= P1_HOME_X : f.x >= P2_HOME_X;
+        if (!atHome) {
+          f.x -= dir * RETREAT_SPEED * dt;
+          f.walkPhase -= dt * 10.5;
+        }
+        targetTilt = -0.1;
+      }
+    }
+    f.headTilt += (targetTilt - f.headTilt) * Math.min(1, dt * 12);
 
     // Shield break cooldown
     if (f.shieldBroken) {
@@ -596,6 +641,25 @@ class CatAowuGame {
       f.stateTimer -= dt;
       if (f.stateTimer <= 0) {
         f.state = 'idle';
+      }
+    }
+  }
+
+  _enforceCatSpacing() {
+    const p1 = this.state.p1;
+    const p2 = this.state.p2;
+    p1.x = Math.max(P1_HOME_X, Math.min(480 - MIN_GAP / 2 + 45, p1.x));
+    p2.x = Math.min(P2_HOME_X, Math.max(480 + MIN_GAP / 2 - 45, p2.x));
+
+    const gap = p2.x - p1.x;
+    if (gap < MIN_GAP) {
+      const overlap = (MIN_GAP - gap) / 2;
+      p1.x = Math.max(P1_HOME_X, p1.x - overlap);
+      p2.x = Math.min(P2_HOME_X, p2.x + overlap);
+      // If one cat is pinned at edge, push the other fully back
+      if (p2.x - p1.x < MIN_GAP) {
+        if (p1.x <= P1_HOME_X) p2.x = p1.x + MIN_GAP;
+        else p1.x = p2.x - MIN_GAP;
       }
     }
   }
@@ -692,6 +756,7 @@ class CatAowuGame {
       target.hp = Math.max(0, target.hp - chip);
       target.shield = Math.max(0, target.shield - shieldDrain);
       target.knockbackX = w.dir * (10 + w.level * 7);
+      target.x = Math.max(P1_HOME_X, Math.min(P2_HOME_X, target.x + w.dir * (12 + w.level * 8)));
       target.hitFlash = chip > 0 ? 0.16 : 0;
 
       this.state.hitStop = 0.04;
@@ -716,6 +781,7 @@ class CatAowuGame {
       target.stateTimer = 0.24 + w.level * 0.07;
       target.chargeTime = 0;
       target.knockbackX = w.dir * (22 + w.level * 14);
+      target.x = Math.max(P1_HOME_X, Math.min(P2_HOME_X, target.x + w.dir * (w.pointBlank ? 48 : 22 + w.level * 12)));
       target.hitFlash = 0.24;
 
       this.state.hitStop = 0.05 + w.level * 0.025;
