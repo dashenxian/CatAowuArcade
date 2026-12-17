@@ -237,47 +237,58 @@ class CatAowuGame {
     );
 
     // Desktop keyboard support (Q / Shift / K / ← = Nage Defend, E / Space / J / → = Aowu Attack)
-    const ATTACK_KEYS = new Set(['KeyE', 'Space', 'KeyJ', 'ArrowRight']);
-    const DEFEND_KEYS = new Set(['KeyQ', 'ShiftLeft', 'ShiftRight', 'KeyK', 'ArrowLeft']);
-    const downKeys = new Set();
+    const isAttackKey = (e) =>
+      e.code === 'KeyE' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'ArrowRight' ||
+      e.key === 'e' || e.key === 'E' || e.key === 'j' || e.key === 'J' || e.keyCode === 69;
+    const isDefendKey = (e) =>
+      e.code === 'KeyQ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK' || e.code === 'ArrowLeft' ||
+      e.key === 'q' || e.key === 'Q' || e.key === 'k' || e.key === 'K' || e.keyCode === 81;
 
-    window.addEventListener('keydown', (e) => {
+    let attackKeyHeld = false;
+    let defendKeyHeld = false;
+
+    document.addEventListener('keydown', (e) => {
       if (document.activeElement === this.inputRoomCode) return;
-      if (downKeys.has(e.code)) return;
-      if (ATTACK_KEYS.has(e.code)) {
+      if (isAttackKey(e)) {
         e.preventDefault();
-        downKeys.add(e.code);
+        if (attackKeyHeld || e.repeat) return;
+        attackKeyHeld = true;
         sound.ensureContext();
         this.btnAttack.classList.add('pressed');
         this._localStartAttack();
-      } else if (DEFEND_KEYS.has(e.code)) {
+      } else if (isDefendKey(e)) {
         e.preventDefault();
-        downKeys.add(e.code);
+        if (defendKeyHeld || e.repeat) return;
+        defendKeyHeld = true;
         sound.ensureContext();
         this.btnDefend.classList.add('pressed');
         this._localStartDefend();
       }
-    });
+    }, true);
 
-    window.addEventListener('keyup', (e) => {
-      if (!downKeys.has(e.code)) return;
-      downKeys.delete(e.code);
-      if (ATTACK_KEYS.has(e.code)) {
+    document.addEventListener('keyup', (e) => {
+      if (isAttackKey(e) && attackKeyHeld) {
+        attackKeyHeld = false;
         this.btnAttack.classList.remove('pressed');
         this._localReleaseAttack();
-      } else if (DEFEND_KEYS.has(e.code)) {
+      } else if (isDefendKey(e) && defendKeyHeld) {
+        defendKeyHeld = false;
         this.btnDefend.classList.remove('pressed');
         this._localStopDefend();
       }
-    });
+    }, true);
 
     window.addEventListener('blur', () => {
-      if (downKeys.size === 0) return;
-      downKeys.clear();
-      this.btnAttack.classList.remove('pressed');
-      this.btnDefend.classList.remove('pressed');
-      this._localReleaseAttack();
-      this._localStopDefend();
+      if (attackKeyHeld) {
+        attackKeyHeld = false;
+        this.btnAttack.classList.remove('pressed');
+        this._localReleaseAttack();
+      }
+      if (defendKeyHeld) {
+        defendKeyHeld = false;
+        this.btnDefend.classList.remove('pressed');
+        this._localStopDefend();
+      }
     });
   }
 
@@ -296,6 +307,7 @@ class CatAowuGame {
   }
 
   startSolo() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     this.net.destroy();
     this.mode = 'solo';
     this.phase = 'playing';
@@ -351,6 +363,7 @@ class CatAowuGame {
   }
 
   _startPvPRound() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     this.phase = 'playing';
     this.overlayResult.classList.add('hidden');
     // Local player is ALWAYS drawn on the left (p1) for intuitive mobile ergonomics!
