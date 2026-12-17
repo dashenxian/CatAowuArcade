@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f1e4" />
+  <title>🐱⚡🐱</title>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- PeerJS for 0-cost WebRTC P2P 4-digit room matchmaking -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top minimal iconic bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button id="btn-home" class="icon-btn" aria-label="Home" title="Home">
+          <svg viewBox="0 0 40 40" class="sketch-icon">
+            <path d="M6 20 L20 7 L34 20 M11 18 V33 H17 V24 H23 V33 H29 V18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" aria-label="Sound" title="Sound">
+          <svg id="icon-sound-on" viewBox="0 0 40 40" class="sketch-icon">
+            <path d="M8 15 H15 L24 8 V32 L15 25 H8 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M29 14 Q33 20 29 26 M33 10 Q39 20 33 30" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 40 40" class="sketch-icon hidden">
+            <path d="M8 15 H15 L24 8 V32 L15 25 H8 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M29 15 L37 25 M37 15 L29 25" fill="none" stroke="#d94c3d" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Room badge (shown only in PvP) -->
+      <div id="room-pill" class="room-pill hidden">
+        <svg viewBox="0 0 28 28" class="pill-svg">
+          <circle cx="10" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="2.6"/>
+          <path d="M15 14 H25 M21 14 V19 M24 14 V18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        <span id="room-pill-code">----</span>
+        <span id="room-pill-dot" class="conn-dot"></span>
+      </div>
+
+      <!-- Win streak counter (pure flame + number) -->
+      <div id="streak-badge" class="streak-badge">
+        <svg viewBox="0 0 36 36" class="flame-svg">
+          <path d="M18 4 C22 10 28 14 28 22 C28 28 23.5 32 18 32 C12.5 32 8 28 8 22 C8 17 11 13 13 11 C13 14 14.5 16 16 16 C15 12 16 7 18 4 Z" fill="#ff9f3c" stroke="#221e1a" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M18 17 C20 20 22 22 22 25.5 C22 28.5 20.2 30 18 30 C15.8 30 14 28.5 14 25.5 C14 23 16 20 18 17 Z" fill="#ffe169"/>
+        </svg>
+        <span id="streak-num">0</span>
+      </div>
+    </header>
+
+    <!-- Main game stage: framed 16:9 arcade viewport -->
+    <main class="stage-wrap">
+      <div class="arcade-frame">
+        <canvas id="game-canvas" width="960" height="540"></canvas>
+
+        <!-- Pure-icon Overlay: Home Menu -->
+        <div id="overlay-home" class="overlay">
+          <div class="title-emblem">
+            <svg viewBox="0 0 280 92" class="logo-svg">
+              <!-- Left roaring cat silhouette -->
+              <g transform="translate(22, 10)">
+                <path d="M14 58 C8 42 12 24 22 14 L26 24 C34 21 44 21 52 24 L58 14 C66 24 68 40 62 58" fill="#fffdf7" stroke="#1f1b18" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="30" cy="37" r="3.4" fill="#1f1b18"/>
+                <circle cx="48" cy="37" r="3.4" fill="#1f1b18"/>
+                <path d="M24 30 L34 34 M54 30 L44 34" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round"/>
+                <ellipse cx="40" cy="50" rx="10" ry="8" fill="#e85d4a" stroke="#1f1b18" stroke-width="2.8"/>
+                <path d="M34 45 L36 49 M46 45 L44 49" stroke="#fffdf7" stroke-width="2.2" stroke-linecap="round"/>
+              </g>
+              <!-- Center lightning clash -->
+              <path d="M145 8 L128 44 H142 L134 82 L160 40 H144 Z" fill="#ffc933" stroke="#1f1b18" stroke-width="3.2" stroke-linejoin="round"/>
+              <!-- Soundwave sparks -->
+              <path d="M98 30 L114 36 M96 46 L112 46 M100 60 L115 55" stroke="#e85d4a" stroke-width="3" stroke-linecap="round"/>
+              <path d="M182 30 L166 36 M184 46 L168 46 M180 60 L165 55" stroke="#4ea3b5" stroke-width="3" stroke-linecap="round"/>
+              <!-- Right defensive cat silhouette -->
+              <g transform="translate(186, 12)">
+                <path d="M14 56 C10 40 12 26 22 22 L8 18 L18 30 M62 56 C66 40 64 26 54 22 L68 18 L58 30 M20 24 C30 20 46 20 56 24" fill="#fffdf7" stroke="#1f1b18" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26 37 L34 39 L26 42 M50 37 L42 39 L50 42" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M33 48 Q38 45 43 48" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="mode-row">
+            <!-- Solo vs AI -->
+            <button id="btn-mode-solo" class="mode-card mode-solo" aria-label="Solo vs AI">
+              <div class="mode-icons">
+                <svg viewBox="0 0 48 48" class="mode-svg">
+                  <path d="M10 38 C8 28 10 18 15 10 L20 17 C24 15 28 15 32 17 L37 10 C42 18 44 28 40 38 Z" fill="#fff" stroke="#1f1b18" stroke-width="3" stroke-linejoin="round"/>
+                  <circle cx="19" cy="26" r="2.5" fill="#1f1b18"/>
+                  <circle cx="31" cy="26" r="2.5" fill="#1f1b18"/>
+                  <path d="M22 31 Q25 34 28 31" fill="none" stroke="#1f1b18" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+                <svg viewBox="0 0 28 28" class="vs-bolt">
+                  <path d="M16 2 L7 15 H14 L12 26 L21 13 H14 Z" fill="#ffc933" stroke="#1f1b18" stroke-width="2.2" stroke-linejoin="round"/>
+                </svg>
+                <svg viewBox="0 0 48 48" class="mode-svg">
+                  <rect x="10" y="14" width="28" height="24" rx="5" fill="#d9e8ec" stroke="#1f1b18" stroke-width="3"/>
+                  <path d="M24 14 V8 M20 8 H28" stroke="#1f1b18" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="19" cy="24" r="3" fill="#e85d4a"/>
+                  <circle cx="29" cy="24" r="3" fill="#e85d4a"/>
+                  <path d="M17 32 H31" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="play-tri">
+                <svg viewBox="0 0 24 24"><path d="M6 4 L20 12 L6 20 Z" fill="#1f1b18"/></svg>
+              </div>
+            </button>
+
+            <!-- 2P Room Match -->
+            <button id="btn-mode-pvp" class="mode-card mode-pvp" aria-label="2P Room">
+              <div class="mode-icons">
+                <svg viewBox="0 0 48 48" class="mode-svg">
+                  <path d="M10 38 C8 28 10 18 15 10 L20 17 C24 15 28 15 32 17 L37 10 C42 18 44 28 40 38 Z" fill="#fff" stroke="#1f1b18" stroke-width="3" stroke-linejoin="round"/>
+                  <circle cx="19" cy="26" r="2.5" fill="#1f1b18"/>
+                  <circle cx="31" cy="26" r="2.5" fill="#1f1b18"/>
+                  <path d="M22 31 Q25 34 28 31" fill="none" stroke="#1f1b18" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+                <svg viewBox="0 0 28 28" class="vs-bolt">
+                  <path d="M16 2 L7 15 H14 L12 26 L21 13 H14 Z" fill="#ff7058" stroke="#1f1b18" stroke-width="2.2" stroke-linejoin="round"/>
+                </svg>
+                <svg viewBox="0 0 48 48" class="mode-svg">
+                  <path d="M10 38 C8 28 10 18 15 10 L20 17 C24 15 28 15 32 17 L37 10 C42 18 44 28 40 38 Z" fill="#ffe2b8" stroke="#1f1b18" stroke-width="3" stroke-linejoin="round"/>
+                  <circle cx="19" cy="26" r="2.5" fill="#1f1b18"/>
+                  <circle cx="31" cy="26" r="2.5" fill="#1f1b18"/>
+                  <path d="M22 31 Q25 34 28 31" fill="none" stroke="#1f1b18" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="room-key-mini">
+                <svg viewBox="0 0 28 28"><circle cx="10" cy="14" r="5" fill="none" stroke="#1f1b18" stroke-width="2.8"/><path d="M15 14 H25 M20 14 V19 M24 14 V18" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round"/></svg>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pure-icon Overlay: Room Lobby -->
+        <div id="overlay-room" class="overlay hidden">
+          <div class="room-panel">
+            <!-- Create Room Side -->
+            <div class="room-box">
+              <button id="btn-create-room" class="room-action-btn create-btn" aria-label="Create Room">
+                <svg viewBox="0 0 48 48">
+                  <circle cx="24" cy="24" r="18" fill="none" stroke="#1f1b18" stroke-width="3.2"/>
+                  <path d="M24 14 V34 M14 24 H34" stroke="#1f1b18" stroke-width="3.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <div id="created-code-display" class="code-display hidden">
+                <span id="host-code-digits" class="code-digits">----</span>
+                <button id="btn-copy-code" class="mini-icon-btn" aria-label="Copy">
+                  <svg viewBox="0 0 28 28">
+                    <rect x="9" y="9" width="13" height="14" rx="2" fill="#fff" stroke="#1f1b18" stroke-width="2.4"/>
+                    <path d="M18 9 V6 H6 V19 H9" fill="none" stroke="#1f1b18" stroke-width="2.4" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+              <div id="host-wait-spinner" class="wait-dots hidden">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div class="room-divider"></div>
+
+            <!-- Join Room Side -->
+            <div class="room-box">
+              <div class="join-input-row">
+                <input
+                  id="input-room-code"
+                  class="code-input"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="4"
+                  placeholder="0000"
+                  autocomplete="off"
+                />
+                <button id="btn-join-room" class="room-action-btn join-btn" aria-label="Join Room">
+                  <svg viewBox="0 0 48 48">
+                    <path d="M12 24 H35 M26 14 L36 24 L26 34" fill="none" stroke="#1f1b18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+              <div id="join-status-icon" class="status-icon hidden"></div>
+            </div>
+          </div>
+
+          <button id="btn-room-back" class="back-pill" aria-label="Back">
+            <svg viewBox="0 0 36 36">
+              <path d="M24 10 L12 18 L24 26" fill="none" stroke="#1f1b18" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Pure-icon Overlay: Result (Win / Lose) -->
+        <div id="overlay-result" class="overlay hidden">
+          <div class="result-card">
+            <div id="result-emblem" class="result-emblem"></div>
+            <div class="result-actions">
+              <button id="btn-rematch" class="result-btn primary" aria-label="Rematch">
+                <svg viewBox="0 0 44 44">
+                  <path d="M33 22 A11 11 0 1 1 29.5 13.5" fill="none" stroke="#1f1b18" stroke-width="3.6" stroke-linecap="round"/>
+                  <path d="M30 8 V15 H23" fill="none" stroke="#1f1b18" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button id="btn-result-home" class="result-btn" aria-label="Home">
+                <svg viewBox="0 0 44 44">
+                  <path d="M9 22 L22 10 L35 22 M13 20 V34 H19 V26 H25 V34 H31 V20" fill="none" stroke="#1f1b18" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom tactile arcade control deck -->
+    <section class="control-deck">
+      <div class="deck-screw tl"></div>
+      <div class="deck-screw tr"></div>
+      <div class="deck-screw bl"></div>
+      <div class="deck-screw br"></div>
+
+      <!-- Left Button: NAGE (Defend / Parry) -->
+      <div class="arcade-btn-wrap">
+        <svg class="arc-gauge" viewBox="0 0 180 180">
+          <circle class="arc-track" cx="90" cy="90" r="78" stroke-dasharray="245 490" transform="rotate(135 90 90)"/>
+          <circle id="gauge-shield" class="arc-fill shield-fill" cx="90" cy="90" r="78" stroke-dasharray="245 490" stroke-dashoffset="0" transform="rotate(135 90 90)"/>
+        </svg>
+        <button id="btn-defend" class="arcade-btn btn-defend" aria-label="Defend">
+          <svg viewBox="0 0 100 100" class="btn-cat-svg">
+            <!-- Airplane-ear crouching cat + shield -->
+            <path d="M18 46 L8 38 L24 38 C32 33 48 33 56 38 L72 38 L62 46 C65 56 62 69 50 73 C38 77 24 72 19 62 C16 56 16 50 18 46 Z" fill="none" stroke="#1f1b18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+            <!-- Squinting eyes -->
+            <path d="M27 52 L35 55 L28 58 M52 52 L44 55 L51 58" fill="none" stroke="#1f1b18" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Tight mouth -->
+            <path d="M36 64 Q40 61 44 64" fill="none" stroke="#1f1b18" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Shield icon -->
+            <path d="M68 48 L86 53 V67 C86 78 77 85 68 89 C59 85 50 78 50 67 V53 Z" fill="#c7e8ef" stroke="#1f1b18" stroke-width="3.8" stroke-linejoin="round"/>
+            <path d="M68 55 V81 M58 63 H78" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Right Button: AOWU (Charge Attack) -->
+      <div class="arcade-btn-wrap">
+        <svg class="arc-gauge" viewBox="0 0 180 180">
+          <circle class="arc-track" cx="90" cy="90" r="78" stroke-dasharray="245 490" transform="rotate(-45 90 90)"/>
+          <circle id="gauge-charge" class="arc-fill charge-fill" cx="90" cy="90" r="78" stroke-dasharray="245 490" stroke-dashoffset="245" transform="rotate(-45 90 90)"/>
+        </svg>
+        <button id="btn-attack" class="arcade-btn btn-attack" aria-label="Attack">
+          <svg viewBox="0 0 100 100" class="btn-cat-svg">
+            <!-- Screaming cat head + soundwaves -->
+            <path d="M18 68 C13 54 16 38 22 26 L30 34 C38 30 48 30 54 35 L62 24 C66 36 66 52 60 68 C52 78 28 78 18 68 Z" fill="none" stroke="#1f1b18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+            <!-- Fierce eyes -->
+            <path d="M26 44 L36 48 M54 44 L44 48" stroke="#1f1b18" stroke-width="3.4" stroke-linecap="round"/>
+            <circle cx="31" cy="50" r="2.8" fill="#1f1b18"/>
+            <circle cx="49" cy="50" r="2.8" fill="#1f1b18"/>
+            <!-- Wide open roaring mouth -->
+            <ellipse cx="42" cy="63" rx="11" ry="9" fill="#9e2a22" stroke="#1f1b18" stroke-width="3.4"/>
+            <path d="M36 56 L38 61 M48 56 L46 61" stroke="#fffdf7" stroke-width="2.6" stroke-linecap="round"/>
+            <!-- Soundwaves & lightning -->
+            <path d="M71 44 Q78 54 71 64 M79 38 Q89 54 79 70" fill="none" stroke="#1f1b18" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M72 24 L67 34 H73 L70 41" fill="none" stroke="#1f1b18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M72 78 L78 72 L75 84" fill="none" stroke="#1f1b18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

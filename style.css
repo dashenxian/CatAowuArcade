@@ -1,0 +1,649 @@
+:root {
+  --paper: #f6f1e4;
+  --paper-deep: #ece4d2;
+  --ink: #1f1b18;
+  --teal: #7cc0cf;
+  --teal-deep: #4e99aa;
+  --coral: #f27c63;
+  --coral-deep: #d9523b;
+  --gold: #ffc933;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(rgba(31, 27, 24, 0.045) 1px, transparent 0),
+    radial-gradient(rgba(31, 27, 24, 0.03) 1px, transparent 0);
+  background-size: 22px 22px;
+  background-position: 0 0, 11px 11px;
+  color: var(--ink);
+  font-family: ui-rounded, "Comic Sans MS", system-ui, -apple-system, sans-serif;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+
+/* Top iconic bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 4px;
+  z-index: 10;
+}
+
+.top-left {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 14px 11px 13px;
+  background: #fffdf7;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 2px 3px 0 var(--ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.icon-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.sketch-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.room-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: #fffdf7;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.pill-svg {
+  width: 20px;
+  height: 20px;
+}
+
+.conn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f5b731;
+  border: 1.8px solid var(--ink);
+}
+
+.conn-dot.connected {
+  background: #4bc46f;
+}
+
+.conn-dot.error {
+  background: #e85d4a;
+}
+
+.streak-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px 4px 7px;
+  background: #fffdf7;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 3px 0 var(--ink);
+}
+
+.flame-svg {
+  width: 26px;
+  height: 26px;
+}
+
+#streak-num {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Framed 16:9 Arcade Viewport */
+.stage-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.arcade-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+  background: #fcf8ee;
+  border: 4px solid var(--ink);
+  border-radius: 18px 20px 17px 19px;
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 7px var(--ink),
+    6px 8px 0 rgba(31, 27, 24, 0.16);
+  overflow: hidden;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Overlays inside the arcade screen */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(252, 248, 238, 0.88);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  z-index: 5;
+}
+
+.title-emblem {
+  width: min(260px, 72%);
+}
+
+.logo-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(2px 3px 0 rgba(31, 27, 24, 0.15));
+}
+
+.mode-row {
+  display: flex;
+  gap: 14px;
+  width: min(360px, 90%);
+  justify-content: center;
+}
+
+.mode-card {
+  flex: 1;
+  background: #fffdf7;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 3px 4px 0 var(--ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.mode-card:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.mode-solo {
+  background: linear-gradient(180deg, #fffdf7 0%, #eef7f9 100%);
+}
+
+.mode-pvp {
+  background: linear-gradient(180deg, #fffdf7 0%, #fff0eb 100%);
+}
+
+.mode-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mode-svg {
+  width: 36px;
+  height: 36px;
+}
+
+.vs-bolt {
+  width: 20px;
+  height: 20px;
+}
+
+.play-tri svg, .room-key-mini svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Room Lobby Panel */
+.room-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 92%;
+  max-width: 440px;
+  background: #fffdf7;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 14px 12px;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+
+.room-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-divider {
+  width: 2.5px;
+  height: 68px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ink) 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 0.4;
+}
+
+.room-action-btn {
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 2px 3px 0 var(--ink);
+  transition: transform 0.08s ease;
+}
+
+.room-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.create-btn {
+  background: var(--gold);
+}
+
+.join-btn {
+  background: var(--teal);
+  width: 46px;
+  height: 46px;
+}
+
+.room-action-btn svg {
+  width: 30px;
+  height: 30px;
+}
+
+.code-display {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f6f1e4;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 3px 8px;
+}
+
+.code-digits {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+
+.mini-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.mini-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.join-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-input {
+  width: 104px;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fcf8ee;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: var(--ink);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.code-input:focus {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(124, 192, 207, 0.45);
+}
+
+.wait-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.wait-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: bounceDot 1s infinite ease-in-out;
+}
+.wait-dots span:nth-child(2) { animation-delay: 0.16s; }
+.wait-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes bounceDot {
+  0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+  40% { transform: scale(1.1); opacity: 1; }
+}
+
+.status-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.back-pill {
+  width: 52px;
+  height: 36px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fffdf7;
+  box-shadow: 2px 3px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.back-pill svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Result overlay */
+.result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: #fffdf7;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  padding: 16px 28px;
+  box-shadow: 5px 6px 0 var(--ink);
+}
+
+.result-emblem svg {
+  width: 72px;
+  height: 72px;
+}
+
+.result-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.result-btn {
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fffdf7;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
+.result-btn.primary {
+  background: var(--gold);
+}
+
+.result-btn:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.result-btn svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Lower Retro Handheld Control Deck */
+.control-deck {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(195px, 36vh, 270px);
+  background: #fcf8ee;
+  border: 3.5px solid var(--ink);
+  border-radius: 22px 24px 20px 22px;
+  box-shadow: 4px 6px 0 rgba(31, 27, 24, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 12px 10px;
+}
+
+.deck-screw {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper-deep);
+}
+.deck-screw.tl { top: 10px; left: 10px; }
+.deck-screw.tr { top: 10px; right: 10px; }
+.deck-screw.bl { bottom: 10px; left: 10px; }
+.deck-screw.br { bottom: 10px; right: 10px; }
+
+.arcade-btn-wrap {
+  position: relative;
+  width: clamp(142px, 40vw, 178px);
+  height: clamp(142px, 40vw, 178px);
+  display: grid;
+  place-items: center;
+}
+
+.arc-gauge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.arc-track {
+  fill: none;
+  stroke: rgba(31, 27, 24, 0.14);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.arc-fill {
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.04s linear;
+}
+
+.shield-fill {
+  stroke: var(--teal-deep);
+}
+
+.charge-fill {
+  stroke: var(--coral-deep);
+}
+
+.arcade-btn {
+  position: relative;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+  touch-action: none;
+}
+
+.btn-defend {
+  background: radial-gradient(circle at 35% 30%, #bce6ef 0%, var(--teal) 60%, var(--teal-deep) 100%);
+  box-shadow: 0 7px 0 var(--ink), inset 0 4px 8px rgba(255, 255, 255, 0.45);
+}
+
+.btn-attack {
+  background: radial-gradient(circle at 35% 30%, #ffb49e 0%, var(--coral) 58%, var(--coral-deep) 100%);
+  box-shadow: 0 7px 0 var(--ink), inset 0 4px 8px rgba(255, 255, 255, 0.45);
+}
+
+.arcade-btn.pressed {
+  transform: translateY(6px) scale(0.97);
+  box-shadow: 0 1px 0 var(--ink), inset 0 4px 10px rgba(31, 27, 24, 0.18);
+}
+
+.arcade-btn.charging-1 {
+  filter: brightness(1.06);
+}
+.arcade-btn.charging-2 {
+  filter: brightness(1.14) saturate(1.2);
+  animation: btnShake 0.12s infinite;
+}
+.arcade-btn.charging-3 {
+  filter: brightness(1.22) saturate(1.35);
+  box-shadow: 0 1px 0 var(--ink), 0 0 22px rgba(255, 90, 50, 0.75);
+  animation: btnShake 0.07s infinite;
+}
+
+.arcade-btn.shield-broken,
+.arcade-btn.attack-tired {
+  opacity: 0.48;
+  filter: grayscale(0.7);
+}
+
+@keyframes btnShake {
+  0% { transform: translate(0, 6px) scale(0.97); }
+  25% { transform: translate(-2px, 5px) scale(0.98); }
+  50% { transform: translate(2px, 7px) scale(0.97); }
+  75% { transform: translate(-1px, 6px) scale(0.98); }
+  100% { transform: translate(0, 6px) scale(0.97); }
+}
+
+.btn-cat-svg {
+  width: 76%;
+  height: 76%;
+  pointer-events: none;
+}
+
+/* Landscape / Desktop Fullscreen Arcade Adaptation */
+@media (orientation: landscape) and (min-width: 640px) {
+  .app-shell {
+    max-width: 100%;
+    padding: 8px 16px 10px;
+    gap: 6px;
+    position: relative;
+  }
+
+  .stage-wrap {
+    flex: 1 1 auto;
+    height: calc(100vh - 64px);
+  }
+
+  .arcade-frame {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .control-deck {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    height: auto;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    justify-content: space-between;
+    padding: 0 20px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .deck-screw {
+    display: none;
+  }
+
+  .arcade-btn-wrap {
+    width: clamp(118px, 16vw, 152px);
+    height: clamp(118px, 16vw, 152px);
+    pointer-events: auto;
+  }
+}
