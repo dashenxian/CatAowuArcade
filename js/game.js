@@ -236,19 +236,23 @@ class CatAowuGame {
       () => this._localStopDefend()
     );
 
-    // Desktop keyboard support (Space/J = Aowu, Shift/K = Nage)
+    // Desktop keyboard support (Q / Shift / K / ← = Nage Defend, E / Space / J / → = Aowu Attack)
+    const ATTACK_KEYS = new Set(['KeyE', 'Space', 'KeyJ', 'ArrowRight']);
+    const DEFEND_KEYS = new Set(['KeyQ', 'ShiftLeft', 'ShiftRight', 'KeyK', 'ArrowLeft']);
     const downKeys = new Set();
+
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === this.inputRoomCode) return;
       if (downKeys.has(e.code)) return;
-      downKeys.add(e.code);
-      if (e.code === 'Space' || e.code === 'KeyJ') {
+      if (ATTACK_KEYS.has(e.code)) {
         e.preventDefault();
+        downKeys.add(e.code);
         sound.ensureContext();
         this.btnAttack.classList.add('pressed');
         this._localStartAttack();
-      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
+      } else if (DEFEND_KEYS.has(e.code)) {
         e.preventDefault();
+        downKeys.add(e.code);
         sound.ensureContext();
         this.btnDefend.classList.add('pressed');
         this._localStartDefend();
@@ -256,14 +260,24 @@ class CatAowuGame {
     });
 
     window.addEventListener('keyup', (e) => {
+      if (!downKeys.has(e.code)) return;
       downKeys.delete(e.code);
-      if (e.code === 'Space' || e.code === 'KeyJ') {
+      if (ATTACK_KEYS.has(e.code)) {
         this.btnAttack.classList.remove('pressed');
         this._localReleaseAttack();
-      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
+      } else if (DEFEND_KEYS.has(e.code)) {
         this.btnDefend.classList.remove('pressed');
         this._localStopDefend();
       }
+    });
+
+    window.addEventListener('blur', () => {
+      if (downKeys.size === 0) return;
+      downKeys.clear();
+      this.btnAttack.classList.remove('pressed');
+      this.btnDefend.classList.remove('pressed');
+      this._localReleaseAttack();
+      this._localStopDefend();
     });
   }
 

@@ -602,6 +602,32 @@ html, body {
   pointer-events: none;
 }
 
+/* Subtle retro keycap hints (desktop mouse/keyboard only; hidden on mobile touch) */
+.key-hint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-hint {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: 6px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    background: #fffdf7;
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 2px 3px 0 var(--ink);
+    pointer-events: none;
+  }
+}
+
 /* Landscape / Desktop Fullscreen Arcade Adaptation */
 @media (orientation: landscape) and (min-width: 640px) {
   .app-shell {
